@@ -92,6 +92,40 @@ Restart Claude Desktop. When you see the hammer icon, the MCP server is connecte
 
 ![Claude Desktop connection](./assets/claude.png)
 
+### Remote Control (connecting to Revit on another machine)
+
+By default the MCP server connects to a Revit instance running on the **same machine** (`localhost:8080`). To drive a copy of Revit running on a **different machine** — for example, Revit on a workstation while the AI client runs on a laptop — point the server at that machine with environment variables:
+
+| Variable | Default | Description |
+| -------- | ------- | ----------- |
+| `REVIT_HOST` | `localhost` | Host name or IP address of the machine running Revit + the plugin |
+| `REVIT_PORT` | `8080` | TCP port the plugin's socket server is reachable on |
+
+The Revit plugin already listens on all network interfaces, so no plugin change is needed — just make sure the port (`8080` by default) is reachable across the network (open the firewall on the Revit machine, or use an SSH tunnel / port-forward). `REVIT_PORT` is primarily useful when a tunnel or NAT exposes the plugin on a different external port.
+
+**Claude Code**
+
+```bash
+claude mcp add mcp-server-for-revit -e REVIT_HOST=192.168.1.50 -- cmd /c npx -y mcp-server-for-revit
+```
+
+**Claude Desktop** — add an `env` block to the server entry:
+
+```json
+{
+    "mcpServers": {
+        "mcp-server-for-revit": {
+            "command": "cmd",
+            "args": ["/c", "npx", "-y", "mcp-server-for-revit"],
+            "env": {
+                "REVIT_HOST": "192.168.1.50",
+                "REVIT_PORT": "8080"
+            }
+        }
+    }
+}
+```
+
 ## Revit Plugin Setup
 
 If using a release ZIP, the plugin is already included. For manual installation:

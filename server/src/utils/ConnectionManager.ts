@@ -1,4 +1,5 @@
 import { RevitClientConnection } from "./SocketClient.js";
+import { getRevitConnectionConfig } from "./config.js";
 
 // Mutex to serialize all Revit connections - prevents race conditions
 // when multiple requests are made in parallel
@@ -20,7 +21,8 @@ export async function withRevitConnection<T>(
   });
   await previousMutex;
 
-  const revitClient = new RevitClientConnection("localhost", 8080);
+  const { host, port } = getRevitConnectionConfig();
+  const revitClient = new RevitClientConnection(host, port);
 
   try {
     // 连接到Revit客户端
@@ -35,7 +37,9 @@ export async function withRevitConnection<T>(
         const onError = (error: any) => {
           revitClient.socket.removeListener("connect", onConnect);
           revitClient.socket.removeListener("error", onError);
-          reject(new Error("connect to revit client failed"));
+          reject(
+            new Error(`Failed to connect to Revit at ${host}:${port}`)
+          );
         };
 
         revitClient.socket.on("connect", onConnect);
@@ -46,7 +50,11 @@ export async function withRevitConnection<T>(
         setTimeout(() => {
           revitClient.socket.removeListener("connect", onConnect);
           revitClient.socket.removeListener("error", onError);
-          reject(new Error("连接到Revit客户端失败"));
+          reject(
+            new Error(
+              `Timed out connecting to Revit at ${host}:${port} after 5s`
+            )
+          );
         }, 5000);
       });
     }
